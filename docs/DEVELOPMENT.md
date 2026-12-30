@@ -132,14 +132,19 @@ an ephemeral runner debug key and `versionCode` was static at 1, so Android
 refused in-place updates; installing pre.6 requires one uninstall first
 (app data is wiped), after which updates install over the top.
 
-- The keystore (PKCS12) and its passwords live **only** in GitHub Actions
-  repo secrets (`KB_KEYSTORE_B64`, `KB_KEYSTORE_PASSWORD`, `KB_KEY_ALIAS`,
-  `KB_KEY_PASSWORD`) — no other copy is kept.
-  Never commit the keystore or passwords — this repo is public.
+- From pre.9, distribution builds run on the public pair repo and sign with
+  the shared org distribution key, held **only** in GitHub org secrets
+  (`ORG_SIGNING_KEYSTORE_B64`, `ORG_SIGNING_KEYSTORE_PASSWORD`,
+  `ORG_SIGNING_KEY_ALIAS`, `ORG_SIGNING_KEY_PASSWORD`, selected to the
+  public pair repo; org secrets reach public repos, not private, on the
+  Free plan). The pre.9 signature differs from pre.6-pre.8 (old key was
+  trapped in private repo secrets), so installing pre.9 requires one
+  uninstall first. Never commit the keystore or passwords.
 - Losing the key breaks in-place updates permanently (Android requires the
   same signing certificate).
 - Certificate SHA-256 fingerprint:
-  `E4:DC:F1:94:66:7A:A5:E0:08:7C:D3:FD:CD:DA:5A:E4:EC:4E:6A:BD:F0:A1:8F:94:E0:82:50:A7:6C:FB:6A:4F`
+  `6C:C4:D1:DD:B5:EC:59:F5:D0:B5:6F:A0:58:84:BA:C2:F6:F9:88:09:7D:C5:DE:11:00:DC:F3:F9:6F:43:8A:3D`
+  (org distribution key, from pre.9)
 - `versionCode` in CI is `1000 + github.run_number` (monotonic).
   `versionName` defaults in `app/build.gradle.kts`; bump it per release so
   it matches the release tag (or set `KB_VERSION_NAME`).

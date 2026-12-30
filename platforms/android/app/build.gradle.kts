@@ -27,7 +27,7 @@ android {
         // pre.1-pre.5 were all versionCode 1). Local builds default to 1.
         versionCode = System.getenv("KB_VERSION_CODE")?.toIntOrNull() ?: 1
         // Bump per release so versionName matches the release tag.
-        versionName = System.getenv("KB_VERSION_NAME") ?: "0.1.0-pre.8"
+        versionName = System.getenv("KB_VERSION_NAME") ?: "0.1.0-pre.9"
 
         ndk {
             // Strictly arm64-v8a only per AGENTS.md (no 32-bit ABIs).
