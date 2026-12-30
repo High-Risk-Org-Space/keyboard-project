@@ -133,10 +133,10 @@ refused in-place updates; installing pre.6 requires one uninstall first
 (app data is wiped), after which updates install over the top.
 
 - From pre.9, distribution builds run on the public pair repo and sign with
-  the shared org distribution key, held **only** in GitHub org secrets
-  (`ORG_SIGNING_KEYSTORE_B64`, `ORG_SIGNING_KEYSTORE_PASSWORD`,
-  `ORG_SIGNING_KEY_ALIAS`, `ORG_SIGNING_KEY_PASSWORD`, selected to the
-  public pair repo; org secrets reach public repos, not private, on the
+  the shared org distribution key, held **only** in one GitHub org
+  secret (`ORG_SIGNING_KEY`, a base64 JSON bundle of keystore, passwords
+  and alias, selected to the public pair repo; org secrets reach public
+  repos, not private, on the
   Free plan). The pre.9 signature differs from pre.6-pre.8 (old key was
   trapped in private repo secrets), so installing pre.9 requires one
   uninstall first. Never commit the keystore or passwords.
