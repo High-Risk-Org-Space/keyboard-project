@@ -1,0 +1,26 @@
+[package]
+name = "kb-core"
+version.workspace = true
+edition.workspace = true
+description = "Platform-agnostic bilingual (EN + Simplified Chinese Pinyin) IME core engine"
+
+[features]
+# Test hook: lets `default_provider` use a process-local in-memory keyring so
+# tests never touch a real OS credential store. Never enabled in shipped builds.
+test-keyring = []
+
+[dependencies]
+chacha20poly1305 = "0.10"
+
+# OS credential store for the learning-file key, only where it needs no extra
+# system libraries: Credential Manager (Windows) and Keychain (macOS). Linux and
+# Android use the 0600 key file: no Secret Service/D-Bus dependency, and an input
+# method must never block on a keyring unlock prompt.
+[target.'cfg(target_os = "windows")'.dependencies]
+keyring = { version = "3.6", default-features = false, features = ["windows-native"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3.6", default-features = false, features = ["apple-native"] }
+
+[dev-dependencies]
+kb-core = { path = ".", features = ["test-keyring"] }

@@ -1,0 +1,8 @@
+[package]
+name = "dict-compiler"
+version.workspace = true
+edition.workspace = true
+description = "Compiles raw EN/ZH lexicons and N-gram corpora into compact kb-core binary dictionaries"
+
+[dependencies]
+kb-core = { path = "../../crates/kb-core" }

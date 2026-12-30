@@ -1,0 +1,184 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+EXT="$ROOT/data/raw/external"
+PINS="$ROOT/scripts/dict-inputs.tsv"
+MANIFEST="$ROOT/data/dict-inputs-manifest.tsv"
+NOTICES="$ROOT/data/THIRD-PARTY-NOTICES.txt"
+mkdir -p "$EXT/thuocl" "$EXT/rime-ice" "$EXT/licenses" "$ROOT/data"
+
+# Dictionary layers: clean (permissive) always; GPL rime-ice fill layer by
+# default, excluded with --clean (that exclusion is the future GPL trim).
+export KB_INCLUDE_GPL=1
+WITH_ONNX=0
+for arg in "$@"; do
+  case "$arg" in
+    --clean) export KB_INCLUDE_GPL=0 ;;
+    --with-gpl) export KB_INCLUDE_GPL=1 ;;
+    --with-onnx) WITH_ONNX=1 ;;
+    *) echo "unknown argument: $arg (expected --clean | --with-gpl | --with-onnx)" >&2; exit 1 ;;
+  esac
+done
+
+# Every fetched input is pinned in scripts/dict-inputs.tsv to an exact
+# upstream revision (embedded in the URL) plus an expected SHA-256 of the
+# file on disk. A cached file with a matching hash is reused; anything
+# else is (re)fetched and verified, and a hash mismatch fails the build.
+# That makes the shipped dictionary reconstructable from the manifest
+# this script writes to data/dict-inputs-manifest.tsv.
+
+sha256_of() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | awk '{print $1}'
+  else
+    shasum -a 256 "$1" | awk '{print $1}'
+  fi
+}
+
+verify_hash() {
+  local actual
+  actual="$(sha256_of "$1")"
+  if [[ "$actual" != "$2" ]]; then
+    echo "build-dict: ERROR: SHA-256 mismatch for $3" >&2
+    echo "  file:     $1" >&2
+    echo "  expected: $2" >&2
+    echo "  actual:   $actual" >&2
+    echo "  Upstream content changed or the download is corrupt. If the" >&2
+    echo "  change is intended, update scripts/dict-inputs.tsv (url," >&2
+    echo "  revision and sha256 together) in a reviewed commit." >&2
+    return 1
+  fi
+}
+
+fetch_pinned() {
+  local name="$1" dest="$2" url="$3" expected="$4"
+  if [[ -s "$dest" ]] && [[ "$(sha256_of "$dest")" == "$expected" ]]; then
+    return 0
+  fi
+  echo "  -> $dest"
+  mkdir -p "$(dirname "$dest")"
+  # Download to a temp file so an interrupted fetch never leaves a
+  # truncated file that later steps would treat as complete.
+  curl -fsSL "$url" -o "$dest.part"
+  if ! verify_hash "$dest.part" "$expected" "$name"; then
+    rm -f "$dest.part"
+    exit 1
+  fi
+  mv "$dest.part" "$dest"
+}
+
+# Derived slices: dest content is a deterministic slice of the pinned
+# source, and the pinned hash is of the derived file (see dict-inputs.tsv).
+fetch_duyu_slice() {
+  local dest="$1" url="$2" expected="$3"
+  if [[ -s "$dest" ]] && [[ "$(sha256_of "$dest")" == "$expected" ]]; then
+    return 0
+  fi
+  echo "  -> $dest (200k slice of pinned source)"
+  mkdir -p "$(dirname "$dest")"
+  # head closes the pipe early; curl then exits non-zero writing output,
+  # which is expected and not a fetch failure. The hash check below is
+  # what actually validates the slice.
+  (curl -fsSL "$url" || true) | head -n 200000 > "$dest.part"
+  if ! verify_hash "$dest.part" "$expected" "duyu-pinyin2hanzi-200k"; then
+    rm -f "$dest.part"
+    exit 1
+  fi
+  mv "$dest.part" "$dest"
+}
+
+fetch_csl_slice() {
+  local dest="$1" url="$2" expected="$3"
+  if [[ -s "$dest" ]] && [[ "$(sha256_of "$dest")" == "$expected" ]]; then
+    return 0
+  fi
+  echo "  -> $dest (2k abstracts from pinned source)"
+  mkdir -p "$(dirname "$dest")"
+  # Stream the pinned csl.jsonl.gz and keep the first 2000 rows,
+  # title/abstract/keywords only. Replaces the old unpinned
+  # datasets-server API fetch, which could not be reconstructed.
+  python3 - "$url" "$dest.part" <<'PY'
+import gzip, json, sys, urllib.request
+url, out_path = sys.argv[1], sys.argv[2]
+count = 0
+with urllib.request.urlopen(url, timeout=60) as resp, \
+        gzip.GzipFile(fileobj=resp) as gz, \
+        open(out_path, "w", encoding="utf-8") as out:
+    for line in gz:
+        if count >= 2000:
+            break
+        row = json.loads(line)
+        out.write(json.dumps({
+            "title": row.get("title", ""),
+            "abstract": row.get("abstract", ""),
+            "keywords": row.get("keywords", []),
+        }, ensure_ascii=False) + "\n")
+        count += 1
+if count != 2000:
+    raise SystemExit(f"csl slice: expected 2000 rows, got {count}")
+PY
+  if ! verify_hash "$dest.part" "$expected" "csl-2k"; then
+    rm -f "$dest.part"
+    exit 1
+  fi
+  mv "$dest.part" "$dest"
+}
+
+condition_included() {
+  case "$1" in
+    always) return 0 ;;
+    gpl) [[ "$KB_INCLUDE_GPL" == "1" ]] ;;
+    onnx) [[ "$WITH_ONNX" == "1" ]] ;;
+    *) echo "build-dict: ERROR: unknown condition '$1' in $PINS" >&2; exit 1 ;;
+  esac
+}
+
+echo "[1/4] Fetching pinned external datasets (clean: MIT / Apache-2.0 / Unicode-3.0; GPL layer: rime-ice GPL-3.0)..."
+
+# Manifest: suitable as a release asset next to the packages. Lists every
+# pinned input with its exact URL, revision, expected hash, and whether
+# this build included it.
+{
+  echo "# Dictionary input manifest"
+  echo "# Generated by scripts/build-dict.sh from scripts/dict-inputs.tsv."
+  echo "# gpl_layer_included=$KB_INCLUDE_GPL onnx_included=$WITH_ONNX"
+  printf 'name\tstatus\tdest\turl\trevision\tsha256\tnote\n'
+} > "$MANIFEST"
+
+while IFS=$'\t' read -r name condition dest url revision sha256 note; do
+  case "$name" in ''|'#'*) continue ;; esac
+  if condition_included "$condition"; then
+    case "$name" in
+      duyu-pinyin2hanzi-200k) fetch_duyu_slice "$ROOT/$dest" "$url" "$sha256" ;;
+      csl-2k) fetch_csl_slice "$ROOT/$dest" "$url" "$sha256" ;;
+      *) fetch_pinned "$name" "$ROOT/$dest" "$url" "$sha256" ;;
+    esac
+    status="included"
+  else
+    status="excluded"
+  fi
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+    "$name" "$status" "$dest" "$url" "$revision" "$sha256" "$note" >> "$MANIFEST"
+done < "$PINS"
+
+echo "[2/4] Merging lexicons & extracting bigrams..."
+python3 "$ROOT/tools/import_datasets.py"
+
+echo "[3/4] Compiling $ROOT/data/kb_dict.bin..."
+cargo run --release --manifest-path "$ROOT/Cargo.toml" -p dict-compiler -- \
+  --zh "$ROOT/data/raw/zh_merged.tsv" \
+  --bigram "$ROOT/data/raw/zh_bigrams_merged.tsv" \
+  --en "$ROOT/data/raw/en_merged.tsv" \
+  --out "$ROOT/data/kb_dict.bin"
+
+printf 'kb_dict.bin\toutput\tdata/kb_dict.bin\t-\t-\t%s\tcompiled dictionary from the included inputs above\n' \
+  "$(sha256_of "$ROOT/data/kb_dict.bin")" >> "$MANIFEST"
+echo "build-dict: manifest written to $MANIFEST"
+
+echo "[4/4] Generating third-party notices..."
+if [[ "$KB_INCLUDE_GPL" == "1" ]]; then
+  python3 "$ROOT/tools/generate_notices.py" --gpl --out "$NOTICES"
+else
+  python3 "$ROOT/tools/generate_notices.py" --no-gpl --out "$NOTICES"
+fi

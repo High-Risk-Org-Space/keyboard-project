@@ -1,0 +1,15 @@
+[package]
+name = "kb-jni"
+version.workspace = true
+edition.workspace = true
+description = "Android JNI bridge (arm64-v8a) exposing kb-core to Kotlin InputMethodService"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+kb-core = { path = "../kb-core" }
+kb-rerank = { path = "../kb-rerank" }
+
+[dev-dependencies]
+kb-core = { path = "../kb-core", features = ["test-keyring"] }

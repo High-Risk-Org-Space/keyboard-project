@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- On-device IME. INTERNET is used only for incident reports to a
+         destination the user configured after install (Stats tab):
+         user-initiated reports, plus automatic crash reports carrying
+         tap types only (never typed text). No endpoint/key is baked
+         into the app; unconfigured means nothing is sent. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Hold-space voice typing only; requested in settings, never
+         used for anything else. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <application
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.KbIme">
+
+        <service
+            android:name=".KbInputMethodService"
+            android:exported="true"
+            android:label="@string/ime_name"
+            android:permission="android.permission.BIND_INPUT_METHOD">
+            <intent-filter>
+                <action android:name="android.view.InputMethod" />
+            </intent-filter>
+            <meta-data
+                android:name="android.view.im"
+                android:resource="@xml/method" />
+        </service>
+
+        <activity
+            android:name=".settings.SettingsActivity"
+            android:exported="true"
+            android:label="@string/settings_title" />
+
+        <activity
+            android:name=".ocr.OcrActivity"
+            android:exported="false"
+            android:label="@string/ocr_title" />
+
+
+    </application>
+</manifest>

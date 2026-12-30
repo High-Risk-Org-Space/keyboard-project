@@ -1,0 +1,14 @@
+[package]
+name = "kb-rerank"
+version.workspace = true
+edition.workspace = true
+description = "Optional on-device neural/ONNX sentence reranker for kb-core"
+
+[features]
+default = []
+onnx = ["dep:ort", "dep:serde_json"]
+
+[dependencies]
+kb-core = { path = "../kb-core" }
+ort = { version = "2.0.0-rc.10", optional = true, default-features = false, features = ["std", "ndarray", "download-binaries", "tls-rustls"] }
+serde_json = { version = "1", optional = true }

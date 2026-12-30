@@ -1,0 +1,13 @@
+# Fake credential fixtures for the sensitive-content scrubber tests and
+# generic /home/u test paths. Verified fake 2026-12-30 for the public
+# pair snapshot scan; fingerprints are path:rule:line.
+crates/kb-ffi/src/lib.rs:generic-api-key:1165
+platforms/linux/tests/kb_ime_adapter_test.cpp:local-home-path:258
+platforms/linux/tests/kb_ime_adapter_test.cpp:local-home-path:259
+platforms/linux/tests/kb_ime_adapter_test.cpp:local-home-path:260
+platforms/linux/tests/kb_ime_adapter_test.cpp:local-home-path:286
+platforms/linux/tests/kb_ime_sim_test.cpp:generic-api-key:372
+crates/kb-core/src/scrub.rs:jwt:769
+crates/kb-core/src/scrub.rs:private-key-material:745
+crates/kb-core/src/scrub.rs:generic-api-key:781
+crates/kb-core/src/scrub.rs:known-token-prefix:757

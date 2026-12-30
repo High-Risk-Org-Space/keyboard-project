@@ -1,0 +1,29 @@
+name: Pull private pair
+
+# What it does: pulls the private pair tree on a schedule (or manual
+# dispatch), scans it fail-closed, and publishes one snapshot commit
+# on main. Example: dispatch with source_branch=dev after merging in
+# the private repo; this public tree updates with no private history.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      source_branch:
+        description: Branch on the private pair to publish
+        type: string
+        default: dev
+
+permissions:
+  contents: write
+
+jobs:
+  pull:
+    uses: High-Risk-Org-Space/.github/.github/workflows/pull-public-pair.yml@dev
+    with:
+      private_repo: High-Risk-Org-Space/keyboard-project-private
+      source_branch: ${{ inputs.source_branch || 'dev' }}
+      target_branch: main
+      workflow_ref: dev
+    secrets:
+      read_token: ${{ secrets.PAIR_SYNC_READ_TOKEN }}

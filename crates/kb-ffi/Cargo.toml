@@ -1,0 +1,15 @@
+[package]
+name = "kb-ffi"
+version.workspace = true
+edition.workspace = true
+description = "C-ABI shared and static library for kb-core IME engine"
+
+[lib]
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+kb-core = { path = "../kb-core" }
+kb-rerank = { path = "../kb-rerank" }
+
+[dev-dependencies]
+kb-core = { path = "../kb-core", features = ["test-keyring"] }

@@ -1,0 +1,290 @@
+# Starter Simplified Chinese Pinyin Lexicon (word \t pinyin \t freq)
+# Original curated starter dataset
+的	de	10.0
+了	le	9.8
+我	wo	9.7
+是	shi	9.6
+在	zai	9.5
+有	you	9.4
+不	bu	9.4
+这	zhe	9.3
+个	ge	9.3
+人	ren	9.2
+中	zhong	9.1
+国	guo	9.0
+上	shang	8.9
+大	da	8.9
+来	lai	8.8
+和	he	8.8
+他	ta	8.7
+她	ta	8.6
+它	ta	8.4
+们	men	8.7
+为	wei	8.6
+子	zi	8.5
+到	dao	8.6
+说	shuo	8.6
+时	shi	8.5
+要	yao	8.6
+就	jiu	8.6
+出	chu	8.5
+会	hui	8.6
+可	ke	8.4
+也	ye	8.5
+你	ni	9.2
+好	hao	9.0
+对	dui	8.5
+能	neng	8.5
+都	dou	8.5
+看	kan	8.4
+想	xiang	8.5
+去	qu	8.5
+下	xia	8.4
+过	guo	8.4
+天	tian	8.4
+年	nian	8.4
+用	yong	8.4
+学	xue	8.3
+生	sheng	8.3
+工	gong	8.2
+作	zuo	8.3
+新	xin	8.2
+心	xin	8.1
+多	duo	8.2
+小	xiao	8.2
+家	jia	8.3
+发	fa	8.2
+成	cheng	8.2
+事	shi	8.2
+情	qing	8.1
+行	xing	8.1
+动	dong	8.1
+方	fang	8.0
+面	mian	8.0
+点	dian	8.1
+话	hua	8.0
+水	shui	7.9
+火	huo	7.8
+山	shan	7.8
+月	yue	7.9
+日	ri	7.9
+风	feng	7.8
+花	hua	7.8
+飞	fei	7.9
+机	ji	8.0
+电	dian	8.1
+脑	nao	7.9
+手	shou	8.1
+键	jian	7.8
+盘	pan	7.7
+输	shu	7.8
+入	ru	7.9
+法	fa	7.9
+字	zi	8.0
+词	ci	7.8
+语	yu	7.9
+音	yin	7.8
+拼	pin	7.8
+数	shu	7.9
+据	ju	7.8
+网	wang	7.9
+络	luo	7.8
+安	an	7.9
+全	quan	8.0
+私	si	7.6
+隐	yin	7.6
+本	ben	7.9
+地	di	8.0
+系	xi	7.9
+统	tong	7.9
+软	ruan	7.7
+件	jian	7.8
+硬	ying	7.6
+开	kai	8.1
+源	yuan	7.8
+代	dai	7.9
+码	ma	7.9
+程	cheng	7.9
+序	xu	7.8
+测	ce	7.7
+试	shi	7.8
+问	wen	8.0
+题	ti	8.0
+解	jie	7.9
+决	jue	7.9
+快	kuai	8.0
+慢	man	7.7
+高	gao	8.0
+低	di	7.7
+明	ming	7.9
+今	jin	8.0
+昨	zuo	7.6
+早	zao	7.8
+晚	wan	7.8
+气	qi	7.9
+吃	chi	8.0
+饭	fan	7.9
+喝	he	7.8
+茶	cha	7.7
+咖	ka	7.5
+啡	fei	7.5
+牛	niu	7.7
+奶	nai	7.7
+谢	xie	8.0
+请	qing	8.0
+再	zai	7.9
+见	jian	8.0
+爱	ai	8.1
+喜	xi	7.9
+欢	huan	7.9
+感	gan	7.9
+觉	jue	7.9
+知	zhi	8.0
+道	dao	8.0
+认	ren	7.9
+真	zhen	7.9
+希	xi	7.8
+望	wang	7.8
+非	fei	7.9
+常	chang	7.9
+错	cuo	7.8
+北	bei	8.0
+京	jing	7.9
+海	hai	8.0
+南	nan	7.8
+东	dong	7.9
+西	xi	7.9
+港	gang	7.6
+澳	ao	7.5
+台	tai	7.7
+湾	wan	7.6
+广	guang	7.8
+州	zhou	7.8
+深	shen	7.8
+圳	zhen	7.7
+杭	hang	7.6
+成	cheng	7.8
+都	du	7.7
+武	wu	7.7
+汉	han	7.8
+# Common multi-syllable words & phrases
+中国	zhong guo	10.5
+中国人民	zhong guo ren min	9.8
+北京	bei jing	9.9
+上海	shang hai	9.8
+广州	guang zhou	9.5
+深圳	shen zhen	9.6
+杭州	hang zhou	9.3
+成都	cheng du	9.3
+武汉	wu han	9.2
+西安	xi an	9.2
+你好	ni hao	10.2
+世界	shi jie	9.7
+大家	da jia	9.6
+我们	wo men	9.9
+你们	ni men	9.5
+他们	ta men	9.5
+她们	ta men	9.1
+什么	shen me	9.8
+为什么	wei shen me	9.4
+怎么	zen me	9.6
+怎么样	zen me yang	9.2
+可以	ke yi	9.7
+没有	mei you	9.8
+知道	zhi dao	9.6
+觉得	jue de	9.4
+喜欢	xi huan	9.5
+希望	xi wang	9.3
+感谢	gan xie	9.2
+谢谢	xie xie	9.7
+再见	zai jian	9.3
+早上好	zao shang hao	9.0
+晚上好	wan shang hao	8.9
+晚安	wan an	9.1
+今天	jin tian	9.7
+明天	ming tian	9.5
+昨天	zuo tian	9.3
+天气	tian qi	9.3
+不错	bu cuo	9.4
+非常	fei chang	9.5
+好用	hao yong	9.2
+键盘	jian pan	9.4
+输入法	shu ru fa	9.6
+拼音	pin yin	9.5
+电脑	dian nao	9.5
+手机	shou ji	9.6
+工作	gong zuo	9.5
+学习	xue xi	9.5
+生活	sheng huo	9.4
+朋友	peng you	9.4
+时间	shi jian	9.6
+地方	di fang	9.2
+问题	wen ti	9.6
+解决	jie jue	9.3
+系统	xi tong	9.4
+程序	cheng xu	9.3
+代码	dai ma	9.4
+软件	ruan jian	9.3
+硬件	ying jian	9.0
+开源	kai yuan	9.2
+数据	shu ju	9.4
+网络	wang luo	9.3
+安全	an quan	9.4
+隐私	yin si	9.2
+本地	ben di	9.2
+人工智能	ren gong zhi neng	9.4
+智能	zhi neng	9.2
+语言	yu yan	9.1
+文字	wen zi	9.0
+测试	ce shi	9.3
+性能	xing neng	9.2
+速度	su du	9.2
+飞机	fei ji	9.1
+牛奶	niu nai	9.0
+吃饭	chi fan	9.3
+喝茶	he cha	8.9
+咖啡	ka fei	9.1
+认真	ren zhen	9.1
+心里	xin li	9.0
+是的	shi de	9.2
+人民	ren min	9.4
+公司	gong si	9.3
+项目	xiang mu	9.3
+开发	kai fa	9.4
+设计	she ji	9.2
+产品	chan pin	9.2
+用户	yong hu	9.4
+体验	ti yan	9.2
+支持	zhi chi	9.3
+更新	geng xin	9.1
+版本	ban ben	9.1
+默认	mo ren	9.0
+设置	she zhi	9.2
+剪切板	jian qie ban	8.8
+表情	biao qing	9.0
+符号	fu hao	8.9
+英文	ying wen	9.2
+中文	zhong wen	9.4
+切换	qie huan	9.1
+干	gan	8.6
+嘛	ma	8.5
+吗	ma	8.8
+呢	ne	9.0
+干嘛	gan ma	9.1
+干吗	gan ma	8.7
+什么	shen me	9.6
+怎么	zen me	9.4
+为什么	wei shen me	9.0
+明天	ming tian	9.3
+昨天	zuo tian	9.1
+现在	xian zai	9.5
+已经	yi jing	9.3
+可以	ke yi	9.4
+吃饭	chi fan	9.0
+睡觉	shui jiao	8.9
+啊	a	8.8
+吧	ba	9.0
+呀	ya	8.4
+哦	o	8.5
+饿	e	8.2
+额	e	8.0

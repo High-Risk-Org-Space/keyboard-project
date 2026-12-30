@@ -1,0 +1,99 @@
+# In-house curated chat-register lexicon (word \t pinyin \t weight).
+# Everyday conversational phrases formal corpora under-weight. Merged into
+# the clean layer at full weight (see tools/import_datasets.py).
+干啥呢	gan sha ne	6.2
+啥呢	sha ne	5.9
+干啥	gan sha	6.0
+干嘛呢	gan ma ne	6.0
+一会儿	yi hui er	6.1
+等一会	deng yi hui	6.0
+卡了	ka le	5.9
+没电了	mei dian le	6.0
+没电	mei dian	5.9
+你好吗	ni hao ma	6.1
+吃饭吧	chi fan ba	5.9
+可能吧	ke neng ba	5.8
+随便吧	sui bian ba	5.8
+到家了	dao jia le	5.9
+看完了	kan wan le	5.9
+行行了	xing xing le	5.6
+问问你	wen wen ni	5.7
+干完了	gan wan le	5.9
+下班了	xia ban le	6.0
+上班了	shang ban le	5.9
+回来了	hui lai le	6.0
+洗澡了	xi zao le	5.8
+太累了	tai lei le	5.9
+想你了	xiang ni le	6.0
+知道了	zhi dao le	6.0
+开始了	kai shi le	5.9
+结束了	jie shu le	5.9
+马上来	ma shang lai	5.9
+等我一下	deng wo yi xia	6.0
+休息一下	xiu xi yi xia	5.9
+再说一遍	zai shuo yi bian	5.9
+听不清	ting bu qing	5.8
+网络不好	wang luo bu hao	5.9
+有点卡	you dian ka	5.9
+有空吗	you kong ma	6.0
+没有空	mei you kong	5.9
+周末见	zhou mo jian	5.9
+多少钱	duo shao qian	6.0
+便宜一点	pian yi yi dian	5.9
+太贵了	tai gui le	5.9
+很好吃	hen hao chi	5.9
+我还没吃	wo hai mei chi	5.9
+你吃了吗	ni chi le ma	6.0
+明天见	ming tian jian	6.0
+早上好	zao shang hao	6.0
+晚上好	wan shang hao	6.0
+谢谢你	xie xie ni	6.0
+对不起	dui bu qi	6.0
+没关系	mei guan xi	6.0
+怎么了	zen me le	6.0
+为什么	wei shen me	6.0
+什么时候	shen me shi hou	6.0
+我想睡觉	wo xiang shui jiao	5.9
+手机没电	shou ji mei dian	5.9
+今天晚上	jin tian wan shang	6.0
+今天下午	jin tian xia wu	6.0
+今天早上	jin tian zao shang	5.9
+昨天晚上	zuo tian wan shang	5.9
+明天早上	ming tian zao shang	5.9
+一块吃饭	yi kuai chi fan	5.8
+好的好的	hao de hao de	5.8
+就这样吧	jiu zhe yang ba	5.9
+快一点	kuai yi dian	5.9
+慢一点	man yi dian	5.9
+小心一点	xiao xin yi dian	5.9
+注意安全	zhu yi an quan	5.9
+我去洗澡	wo qu xi zao	5.8
+我去跑步	wo qu pao bu	5.8
+锻炼身体	duan lian shen ti	5.9
+我很累	wo hen lei	5.9
+我看了	wo kan le	5.8
+听到了	ting dao le	5.9
+没听到	mei ting dao	5.9
+正在忙	zheng zai mang	5.9
+我正在	wo zheng zai	5.8
+我有空	wo you kong	5.9
+周末去玩	zhou mo qu wan	5.8
+我爱你	wo ai ni	6.0
+我想你	wo xiang ni	6.0
+我好想你	wo hao xiang ni	5.9
+你到家吗	ni dao jia ma	5.9
+我到了	wo dao le	5.9
+我们一块去	wo men yi kuai qu	5.8
+我喜欢这个	wo xi huan zhe ge	5.9
+这个好吃	zhe ge hao chi	5.9
+我忙着	wo mang zhe	5.8
+工作太忙了	gong zuo tai mang le	5.8
+今天天气真好	jin tian tian qi zhen hao	5.9
+我们去吃饭吧	wo men qu chi fan ba	5.9
+大概就这样	da gai jiu zhe yang	5.8
+这个事情	zhe ge shi qing	5.8
+你在干嘛	ni zai gan ma	6.0
+我刚干完	wo gang gan wan	5.8
+怎么购买	zen me gou mai	5.8
+我想买	wo xiang mai	5.9
+在看书	zai kan shu	5.8

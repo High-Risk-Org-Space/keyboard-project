@@ -1,0 +1,104 @@
+name: build
+
+# Public pair CI: dispatch-only, no secrets, no signing/release.
+# Mirrors the private repo android-sim leg for emulator proof on
+# free public minutes. Snapshot tree is synced from the private pair.
+on:
+  workflow_dispatch:
+    inputs:
+      dictionary:
+        description: Dictionary to package
+        type: choice
+        options: [full, starter]
+        default: starter
+      sim_legs:
+        description: Simulated-event legs to run (android)
+        type: string
+        default: android
+
+permissions:
+  contents: read
+
+jobs:
+  android-sim:
+    if: contains(inputs.sim_legs, 'android')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android SDK packages
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0" "ndk;26.3.11579264"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Robolectric/unit tests + ABI gate
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/26.3.11579264"
+          scripts/ci/android-sim.sh unit
+      - name: Free disk for emulator userdata
+        # Emulator needs 7372.80 MB for userdata regardless of
+        # disk-size (run 52635607255); only ~4 GB was free after
+        # the unit phase. The emulator phase rebuilds what it
+        # needs, so caches/intermediates can go.
+        run: |
+          df -h
+          # Stop the daemon first: deleting caches under a live
+          # daemon left task state pointing at deleted transforms
+          # (run 52642712889 checkDebugAarMetadata failure).
+          (cd platforms/android && ./gradlew --stop) || true
+          rm -rf ~/.gradle/caches ~/.gradle/daemon \
+            ~/.cargo/registry target \
+            platforms/android/app/build platforms/android/build
+          # Preinstalled toolchains this job never uses; cache
+          # cleanup alone freed only ~0.87 GB (run 52638513856).
+          sudo rm -rf /usr/share/dotnet /opt/ghc \
+            /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          df -h
+      - name: Emulator instrumentation tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          # Default pixel_6 userdata needs ~7.4 GB; runner had
+          # 3.9 GB free after the unit phase (run 52631635233).
+          disk-size: 3072M
+          # 2-core/2560MB emulator ANRs SystemUI (run 52657683174:
+          # input dispatch timeout, host activity never foreground).
+          cores: 4
+          ram-size: 4096M
+          # AOSP image: google_apis SystemUI wedges in ANR on this
+          # emulator (runs 52653930814/52665153567/52668787452).
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: ANDROID_NDK_HOME="$ANDROID_HOME/ndk/26.3.11579264" scripts/ci/android-sim.sh emulator
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-sim-test-reports
+          path: |
+            platforms/android/app/build/test-results/testDebugUnitTest/
+            platforms/android/app/build/reports/tests/testDebugUnitTest/
+            platforms/android/app/build/outputs/androidTest-results/
+            platforms/android/app/build/reports/androidTests/
+          if-no-files-found: ignore
+          retention-days: 1

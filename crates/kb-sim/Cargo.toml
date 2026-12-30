@@ -1,0 +1,16 @@
+[package]
+name = "kb-sim"
+version.workspace = true
+edition.workspace = true
+description = "Interactive CLI/TUI simulator and latency benchmark for kb-core"
+
+[lib]
+name = "kb_sim"
+path = "src/lib.rs"
+
+[[bin]]
+name = "kb-sim"
+path = "src/main.rs"
+
+[dependencies]
+kb-core = { path = "../kb-core" }

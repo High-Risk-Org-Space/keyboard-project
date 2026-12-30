@@ -1,0 +1,4 @@
+module CKbFfi {
+    header "kb_ime_bridge.h"
+    export *
+}

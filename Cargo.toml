@@ -1,0 +1,19 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/kb-core",
+    "crates/kb-rerank",
+    "crates/kb-ffi",
+    "crates/kb-jni",
+    "crates/kb-sim",
+    "tools/dict-compiler",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

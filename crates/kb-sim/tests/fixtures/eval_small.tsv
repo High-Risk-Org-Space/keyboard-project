@@ -1,0 +1,23 @@
+# Hand-written eval fixture for kb-sim tests (kind<TAB>pinyin<TAB>expected).
+# Original. Uses only words from data/raw/zh_starter.tsv and zh_bigrams.tsv.
+clean_basic	nihao	你好
+clean_basic	shijie	世界
+clean_basic	beijing	北京
+clean_basic	shanghai	上海
+clean_basic	xiexie	谢谢
+clean_basic	zaijian	再见
+clean_basic	jintian	今天
+clean_basic	tianqi	天气
+clean_basic	women	我们
+clean_basic	zhidao	知道
+clean_basic	xihuan	喜欢
+clean_basic	zhongguo	中国
+fuzzy_sh_s	sijie	世界
+fuzzy_zh_z	zongguo	中国
+fuzzy_zh_z	zidao	知道
+fuzzy_n_l	lihao	你好
+fuzzy_in_ing	jintian	今天
+fuzzy_in_ing	jingtian	今天
+fuzzy_an_ang	wanan	晚安
+fuzzy_ian_iang	jiantian	今天
+fuzzy_sh_s	sanghai	上海
