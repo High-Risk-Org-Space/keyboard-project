@@ -112,6 +112,30 @@ class SettingsActivity : Activity() {
             update { copy(clipboardAutoClear = it) }
         })
         addView(note(R.string.settings_privacy_note))
+        addView(sectionTitle(R.string.settings_about))
+        addView(navRow(getString(R.string.settings_licences)) { showLicences() })
+    }
+
+    /**
+     * Open-source licences page: renders the bundled
+     * THIRD-PARTY-NOTICES.txt asset. Loaded off the UI thread (the file
+     * is ~100 KB+); a missing asset shows fallback text, never a crash.
+     */
+    private fun showLicences(): Unit = page {
+        addView(backRow())
+        addView(sectionTitle(R.string.settings_licences))
+        val body = TextView(this@SettingsActivity).apply {
+            textSize = 12f
+            typeface = android.graphics.Typeface.MONOSPACE
+            setTextColor(KeyboardTheme.TEXT_PRIMARY_COLOR)
+            setTextIsSelectable(true)
+            text = "…"
+        }
+        addView(body)
+        Thread {
+            val text = LicencesText.load(this@SettingsActivity)
+            body.post { body.text = text }
+        }.start()
     }
 
     /** Typing & pinyin submenu (screen C30). */
