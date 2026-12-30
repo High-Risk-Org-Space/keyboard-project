@@ -19,6 +19,8 @@ import android.widget.Toast
 import android.app.AlertDialog
 import android.text.InputType
 import android.view.WindowManager
+import android.hardware.display.DisplayManager
+import android.view.Display
 import android.widget.CheckBox
 import android.widget.EditText
 import com.kbime.android.engine.JniKeyboardEngine
@@ -341,7 +343,10 @@ class KbInputMethodService : InputMethodService() {
         if (::keyboardView.isInitialized && ::drawerView.isInitialized) {
             applySettingsToViews()
         }
-        if (::keyboardView.isInitialized) keyboardView.setShifted(false)
+        if (::keyboardView.isInitialized) {
+            keyboardView.setShifted(false)
+            keyboardView.resetLayer()
+        }
         if (::errorBanner.isInitialized) {
             errorBanner.visibility =
                 if (engine.isReady && dictionaryAvailable) View.GONE else View.VISIBLE
@@ -867,6 +872,7 @@ class KbInputMethodService : InputMethodService() {
         // Field-type pad + enter label from the declared type (§6).
         fieldPad = if (info == null) PadKind.NONE
             else FieldPadPolicy.padFor(info.inputType)
+        if (::keyboardView.isInitialized) keyboardView.resetLayer()
         fieldImeOptions = info?.imeOptions ?: 0
         fieldActionLabel = info?.actionLabel
         if (::keyboardView.isInitialized) {
@@ -1553,7 +1559,7 @@ class KbInputMethodService : InputMethodService() {
     private fun showToolbarMore() {
         val actions = ToolbarAction.values()
         imeDialog(
-            AlertDialog.Builder(this)
+            AlertDialog.Builder(imeDialogContext())
                 .setItems(actions.map { "${it.glyph} ${it.label}" }.toTypedArray()) { _, which ->
                     safe { handleToolbarAction(actions[which]) }
                 }
@@ -1779,10 +1785,36 @@ class KbInputMethodService : InputMethodService() {
         }
     }
 
+    /**
+     * Context for IME dialogs. On API 30+ the builder context's window
+     * type must match the dialog window type: the service context is
+     * TYPE_INPUT_METHOD (2011), so setting TYPE_INPUT_METHOD_DIALOG
+     * (2012) on the dialog alone throws BadTokenException (emulator
+     * run 52683711355, More overflow). Create a window context of the
+     * dialog type instead; pre-30 keeps the old setType route.
+     */
+    private fun imeDialogContext(): Context =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val display = (getSystemService(Context.DISPLAY_SERVICE)
+                as DisplayManager).getDisplay(Display.DEFAULT_DISPLAY)
+            createWindowContext(
+                display,
+                WindowManager.LayoutParams.TYPE_INPUT_METHOD_DIALOG,
+                null
+            )
+        } else {
+            this
+        }
+
     private fun imeDialog(builder: AlertDialog.Builder): AlertDialog {
         val dialog = builder.create()
-        // IME windows need the input-method dialog type to show above the keyboard.
-        dialog.window?.setType(WindowManager.LayoutParams.TYPE_INPUT_METHOD_DIALOG)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            // IME windows need the input-method dialog type to show
+            // above the keyboard.
+            dialog.window?.setType(
+                WindowManager.LayoutParams.TYPE_INPUT_METHOD_DIALOG
+            )
+        }
         return dialog
     }
 
@@ -1821,7 +1853,7 @@ class KbInputMethodService : InputMethodService() {
             addView(keyInput)
         }
         imeDialog(
-            AlertDialog.Builder(this)
+            AlertDialog.Builder(imeDialogContext())
                 .setTitle(R.string.report_settings)
                 .setView(form)
                 .setPositiveButton(R.string.save) { _, _ ->
@@ -1866,7 +1898,7 @@ class KbInputMethodService : InputMethodService() {
             addView(includeStats)
         }
         imeDialog(
-            AlertDialog.Builder(this)
+            AlertDialog.Builder(imeDialogContext())
                 .setTitle(R.string.report_problem)
                 .setView(form)
                 .setPositiveButton(R.string.report_send) { _, _ ->

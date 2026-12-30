@@ -96,6 +96,16 @@ class QwertyKeyboardView @JvmOverloads constructor(
     private var mode: InputMode = InputMode.ZH
     private var layer: KeyboardLayer = KeyboardLayer.ALPHA
 
+    /** Back to the alpha layer (new input field / test reset). */
+    fun resetLayer() {
+        if (layer != KeyboardLayer.ALPHA) {
+            layer = KeyboardLayer.ALPHA
+            closePalette()
+            rebuildKeyBoxes()
+            invalidate()
+        }
+    }
+
     /** Field-declared pad (spec §6); NONE = normal QWERTY layers. */
     var padKind: PadKind = PadKind.NONE
         set(value) {
