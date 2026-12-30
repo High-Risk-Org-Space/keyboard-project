@@ -70,12 +70,14 @@ def licence_texts(root, include_gpl):
         yield "rime-ice LICENSE", rime_lic.read_text(
             encoding="utf-8", errors="replace"
         )
-    apache = root / "licenses" / "Apache-2.0.txt"
-    if apache.is_file():
-        yield "Apache-2.0.txt", apache.read_text(encoding="utf-8", errors="replace")
-    gpl = root / "licenses" / "GPL-3.0.txt"
-    if include_gpl and gpl.is_file():
-        yield "GPL-3.0.txt", gpl.read_text(encoding="utf-8", errors="replace")
+    lic_dir = root / "licenses"
+    if lic_dir.is_dir():
+        for path in sorted(lic_dir.iterdir()):
+            if not path.is_file():
+                continue
+            if path.name == "GPL-3.0.txt" and not include_gpl:
+                continue
+            yield path.name, path.read_text(encoding="utf-8", errors="replace")
 
 
 def render(root, include_gpl=True):

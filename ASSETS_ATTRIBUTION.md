@@ -12,6 +12,12 @@
 | `keyring` 3.6 (Windows and macOS targets only; its `windows-sys`, `windows-targets`, `security-framework`, `core-foundation` deps) | MIT OR Apache-2.0 | Stores the learning-file key in Credential Manager / Keychain |
 | `cz.adaptech.tesseract4android:tesseract4android` 4.9.0 (Android only, via JitPack) | Apache-2.0 (wrapper + Tesseract OCR 5.5.1); Leptonica 1.85 BSD-2-Clause; libjpeg/libpng own permissive terms | On-device OCR engine. No telemetry, no cloud. Replaced ML Kit 2026-12-30 by owner decision (ML Kit sent usage metrics to Google, proprietary terms). Licence text: `licenses/Apache-2.0.txt`, included in generated notices |
 | `tessdata_fast` eng + chi_sim traineddata | Apache-2.0 | OCR language data, pinned commit 87416418657359cb625c412a48b6e1d6d41c29bd with SHA-256 verified at build time in `platforms/android/app/build.gradle.kts` (~6.6 MB total) |
+| Leptonica 1.85.0 (bundled native library inside Tesseract4Android) | BSD-2-Clause | Image processing for OCR. Licence text: `licenses/Leptonica.txt`, included in generated notices |
+| libjpeg v9f, Independent JPEG Group (bundled native library inside Tesseract4Android) | IJG licence | JPEG decoding for OCR. This software is based in part on the work of the Independent JPEG Group. Licence text: `licenses/libjpeg-IJG.txt`, included in generated notices |
+| libpng 1.6.48 (bundled native library inside Tesseract4Android) | PNG Reference Library License version 2 | PNG decoding for OCR. Licence text: `licenses/libpng.txt`, included in generated notices |
+| `androidx.core:core-ktx` 1.13.1 and transitive AndroidX libraries (core, annotation, arch-core, lifecycle-runtime, profileinstaller, startup-runtime, tracing, versionedparcelable, interpolator) (Android only) | Apache-2.0 | Android platform compatibility. Licence text: `licenses/Apache-2.0.txt`, included in generated notices |
+| Kotlin standard library 2.3.21 (Android only) | Apache-2.0 | Kotlin runtime. Licence text: `licenses/Apache-2.0.txt`, included in generated notices |
+| `kotlinx-coroutines` 1.6.4 (Android only, transitive) | Apache-2.0 | Coroutines runtime. Licence text: `licenses/Apache-2.0.txt`, included in generated notices |
 
 ## Active Assets
 
