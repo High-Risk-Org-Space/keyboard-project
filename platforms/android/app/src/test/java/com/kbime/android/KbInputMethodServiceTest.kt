@@ -176,16 +176,11 @@ class KbInputMethodServiceTest {
 
     private fun openEmojiViaMore() {
         assertTrue(harness.clickDescription("More actions", harness.candidateBar))
-        val dialog = org.robolectric.shadows.ShadowAlertDialog
-            .getLatestAlertDialog()
-        assertNotNull("More overflow dialog", dialog)
-        val list = dialog.listView
-        // ToolbarAction order: CLIP SNIP OCR AUTO ONE_HAND EMOJI ...
-        val emojiIndex = com.kbime.android.ui.ToolbarAction.values()
-            .indexOf(com.kbime.android.ui.ToolbarAction.EMOJI)
-        list.performItemClick(
-            list.adapter.getView(emojiIndex, null, list), emojiIndex, emojiIndex.toLong()
-        )
+        harness.layoutRoot()
+        // More overflow is an in-IME panel (not a dialog).
+        val emoji = harness.root.findText("☺ Emoji")
+        assertNotNull("More overflow Emoji row", emoji)
+        emoji!!.performClick()
         harness.layoutRoot()
     }
 

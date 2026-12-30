@@ -79,6 +79,7 @@ class KbInputMethodService : InputMethodService() {
     private lateinit var bottomNavBar: BottomNavBarView
     private lateinit var cursorPanel: CursorPanelView
     private lateinit var resizeBar: LinearLayout
+    private lateinit var morePanel: LinearLayout
     private var cursorSelecting: Boolean = false
 
     /** Field-declared pad for the current editor (spec §6). */
@@ -808,6 +809,33 @@ class KbInputMethodService : InputMethodService() {
             }
         }
 
+        // More overflow as an in-IME panel, not an AlertDialog:
+        // dialogs from an IME service hit window-type token
+        // failures on API 30+ (emulator run 52683711355).
+        morePanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+            setBackgroundColor(KeyboardTheme.SURFACE_COLOR)
+            ToolbarAction.values().forEach { action ->
+                addView(TextView(this@KbInputMethodService).apply {
+                    text = "${action.glyph} ${action.label}"
+                    contentDescription = action.label
+                    textSize = 16f
+                    setTextColor(KeyboardTheme.TEXT_PRIMARY_COLOR)
+                    val pad = KeyboardTheme.dpToPx(
+                        this@KbInputMethodService, 14f
+                    ).toInt()
+                    setPadding(pad, pad, pad, pad)
+                    setOnClickListener {
+                        safe {
+                            morePanel.visibility = View.GONE
+                            handleToolbarAction(action)
+                        }
+                    }
+                })
+            }
+        }
+
         rootContainer.addView(errorBanner)
         rootContainer.addView(candidateBar)
         rootContainer.addView(keyboardView)
@@ -815,6 +843,7 @@ class KbInputMethodService : InputMethodService() {
         rootContainer.addView(drawerView)
         rootContainer.addView(cursorPanel)
         rootContainer.addView(resizeBar)
+        rootContainer.addView(morePanel)
         rootContainer.addView(bottomNavBar)
         applySettingsToViews()
         // View recreation (rotation/theme) must not drop an in-flight
@@ -873,6 +902,7 @@ class KbInputMethodService : InputMethodService() {
         fieldPad = if (info == null) PadKind.NONE
             else FieldPadPolicy.padFor(info.inputType)
         if (::keyboardView.isInitialized) keyboardView.resetLayer()
+        if (::morePanel.isInitialized) morePanel.visibility = View.GONE
         fieldImeOptions = info?.imeOptions ?: 0
         fieldActionLabel = info?.actionLabel
         if (::keyboardView.isInitialized) {
@@ -1557,13 +1587,10 @@ class KbInputMethodService : InputMethodService() {
     }
 
     private fun showToolbarMore() {
-        val actions = ToolbarAction.values()
-        imeDialog(
-            AlertDialog.Builder(imeDialogContext())
-                .setItems(actions.map { "${it.glyph} ${it.label}" }.toTypedArray()) { _, which ->
-                    safe { handleToolbarAction(actions[which]) }
-                }
-        ).show()
+        if (!::morePanel.isInitialized) return
+        morePanel.visibility =
+            if (morePanel.visibility == View.VISIBLE) View.GONE
+            else View.VISIBLE
     }
 
     private fun refreshToolbar() {
