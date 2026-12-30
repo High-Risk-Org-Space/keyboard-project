@@ -1,8 +1,9 @@
 name: build
 
 # Public pair CI: dispatch-only. Android-sim leg uses no secrets.
-# Signed release APK job reads ORG_SIGNING_* org secrets (selected
-# to this public repo only); APK artifact is published as a
+# Signed release APK job reads the single ORG_SIGNING_KEY org
+# secret (base64 JSON bundle, selected to this public repo only);
+# APK artifact is published as a
 # prerelease on the PRIVATE repo, never on this public repo.
 # Mirrors the private repo android-sim leg for emulator proof on
 # free public minutes. Snapshot tree is synced from the private pair.
@@ -182,24 +183,42 @@ jobs:
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/26.3.11579264"
           scripts/package-android.sh
       - uses: gradle/actions/setup-gradle@v4
-      - name: Decode org distribution signing keystore
+      - name: Decode org distribution signing key bundle
         env:
-          ORG_SIGNING_KEYSTORE_B64: ${{ secrets.ORG_SIGNING_KEYSTORE_B64 }}
+          ORG_SIGNING_KEY: ${{ secrets.ORG_SIGNING_KEY }}
         run: |
           set -euo pipefail
-          if [ -z "$ORG_SIGNING_KEYSTORE_B64" ]; then
-            echo "::error::ORG_SIGNING_KEYSTORE_B64 org secret not available to this repo (owner must enter org secrets, selected to this repo)"
+          if [ -z "${ORG_SIGNING_KEY:-}" ]; then
+            echo "::error::ORG_SIGNING_KEY org secret not available to this repo (owner must enter the org secret, selected to this repo)"
             exit 1
           fi
-          echo "$ORG_SIGNING_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/org-distribution.p12"
-          chmod 600 "$RUNNER_TEMP/org-distribution.p12"
+          python3 - <<'PYEOF'
+          import base64, json, os, pathlib, sys
+          try:
+              bundle = json.loads(base64.b64decode(os.environ["ORG_SIGNING_KEY"], validate=True))
+              assert bundle["v"] == 1 and bundle["format"] == "android-pkcs12"
+              keystore = base64.b64decode(bundle["keystore_b64"], validate=True)
+              alias = bundle["alias"]
+              store_pw = bundle["keystore_password"]
+              key_pw = bundle["key_password"]
+              assert alias and store_pw and key_pw and len(keystore) > 0
+          except Exception:
+              print("::error::ORG_SIGNING_KEY bundle is malformed")
+              sys.exit(1)
+          for value in (store_pw, key_pw, bundle["keystore_b64"]):
+              print(f"::add-mask::{value}")
+          path = pathlib.Path(os.environ["RUNNER_TEMP"]) / "org-distribution.p12"
+          path.write_bytes(keystore)
+          path.chmod(0o600)
+          with open(os.environ["GITHUB_ENV"], "a") as fh:
+              fh.write(f"KB_KEYSTORE_PATH={path}\n")
+              fh.write(f"KB_KEYSTORE_PASSWORD={store_pw}\n")
+              fh.write(f"KB_KEY_PASSWORD={key_pw}\n")
+              fh.write(f"KB_KEY_ALIAS={alias}\n")
+          print("org signing bundle decoded")
+          PYEOF
       - name: Build signed release APK
         working-directory: platforms/android
-        env:
-          KB_KEYSTORE_PATH: ${{ runner.temp }}/org-distribution.p12
-          KB_KEYSTORE_PASSWORD: ${{ secrets.ORG_SIGNING_KEYSTORE_PASSWORD }}
-          KB_KEY_ALIAS: ${{ secrets.ORG_SIGNING_KEY_ALIAS }}
-          KB_KEY_PASSWORD: ${{ secrets.ORG_SIGNING_KEY_PASSWORD }}
         run: |
           export KB_VERSION_CODE=$((1000 + ${{ github.run_number }}))
           ./gradlew :app:assembleRelease --stacktrace
