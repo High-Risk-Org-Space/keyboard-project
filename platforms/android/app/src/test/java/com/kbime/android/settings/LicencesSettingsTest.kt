@@ -65,13 +65,29 @@ class LicencesSettingsTest {
         var body: TextView? = null
         for (attempt in 0 until 100) {
             shadowOf(android.os.Looper.getMainLooper()).idle()
-            body = findText(activity.window.decorView, "Apache")
-                ?: findText(activity.window.decorView, "not bundled")
+            body = listOf("Apache", "GPL", "licence", "License", "not bundled")
+                .firstNotNullOfOrNull { findText(activity.window.decorView, it) }
+                ?.takeIf { it.text.length > 100 }
             if (body != null) break
             Thread.sleep(20)
         }
-        assertNotNull("licences body rendered (notices or fallback)", body)
+        assertNotNull(
+            "licences body rendered; visible texts: " +
+                allTexts(activity.window.decorView).joinToString(" | ") {
+                    it.take(60).replace("\n", " ")
+                },
+            body
+        )
         assertTrue(body!!.text.length > 100)
+    }
+
+    private fun allTexts(root: View): List<String> {
+        val out = mutableListOf<String>()
+        if (root is TextView) root.text?.toString()?.let { out.add(it) }
+        if (root is ViewGroup) {
+            for (i in 0 until root.childCount) out.addAll(allTexts(root.getChildAt(i)))
+        }
+        return out
     }
 
     private fun findText(root: View, needle: String): TextView? {
