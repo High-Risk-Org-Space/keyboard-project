@@ -1,6 +1,9 @@
 name: build
 
-# Public pair CI: dispatch-only, no secrets, no signing/release.
+# Public pair CI: dispatch-only. Android-sim leg uses no secrets.
+# Signed release APK job reads ORG_SIGNING_* org secrets (selected
+# to this public repo only); APK artifact is published as a
+# prerelease on the PRIVATE repo, never on this public repo.
 # Mirrors the private repo android-sim leg for emulator proof on
 # free public minutes. Snapshot tree is synced from the private pair.
 on:
@@ -12,9 +15,13 @@ on:
         options: [full, starter]
         default: starter
       sim_legs:
-        description: Simulated-event legs to run (android)
+        description: Simulated-event legs to run (android; empty with release_apk)
         type: string
         default: android
+      release_apk:
+        description: Build signed release APK with org distribution key
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -107,3 +114,106 @@ jobs:
             platforms/android/app/build/reports/androidTests/
           if-no-files-found: ignore
           retention-days: 1
+
+  dictionary-release:
+    if: inputs.release_apk
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Cache downloaded datasets
+        if: inputs.dictionary == 'full'
+        uses: actions/cache@v4
+        with:
+          path: data/raw/external
+          key: dict-external-${{ hashFiles('scripts/build-dict.sh', 'scripts/dict-inputs.tsv') }}
+      - name: Build full dictionary
+        if: inputs.dictionary == 'full'
+        run: scripts/build-dict.sh
+      - name: Build starter dictionary
+        if: inputs.dictionary == 'starter'
+        run: |
+          cargo run --release -p dict-compiler -- \
+            --zh data/raw/zh_starter.tsv \
+            --bigram data/raw/zh_bigrams.tsv \
+            --en data/raw/en_starter.tsv \
+            --out data/kb_dict.bin
+          python3 tools/generate_notices.py --no-gpl --out data/THIRD-PARTY-NOTICES.txt
+          printf '# Dictionary input manifest\n# Starter dictionary: in-house lexicons only.\n' > data/dict-inputs-manifest.tsv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kb-dict
+          path: |
+            data/kb_dict.bin
+            data/dict-inputs-manifest.tsv
+            data/THIRD-PARTY-NOTICES.txt
+          if-no-files-found: error
+          retention-days: 1
+
+  signed-release-apk:
+    if: inputs.release_apk
+    needs: dictionary-release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: kb-dict
+          path: data
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android SDK packages
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0" "ndk;26.3.11579264"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk
+      - name: Package native library and dictionary
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/26.3.11579264"
+          scripts/package-android.sh
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Decode org distribution signing keystore
+        env:
+          ORG_SIGNING_KEYSTORE_B64: ${{ secrets.ORG_SIGNING_KEYSTORE_B64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "$ORG_SIGNING_KEYSTORE_B64" ]; then
+            echo "::error::ORG_SIGNING_KEYSTORE_B64 org secret not available to this repo (owner must enter org secrets, selected to this repo)"
+            exit 1
+          fi
+          echo "$ORG_SIGNING_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/org-distribution.p12"
+          chmod 600 "$RUNNER_TEMP/org-distribution.p12"
+      - name: Build signed release APK
+        working-directory: platforms/android
+        env:
+          KB_KEYSTORE_PATH: ${{ runner.temp }}/org-distribution.p12
+          KB_KEYSTORE_PASSWORD: ${{ secrets.ORG_SIGNING_KEYSTORE_PASSWORD }}
+          KB_KEY_ALIAS: ${{ secrets.ORG_SIGNING_KEY_ALIAS }}
+          KB_KEY_PASSWORD: ${{ secrets.ORG_SIGNING_KEY_PASSWORD }}
+        run: |
+          export KB_VERSION_CODE=$((1000 + ${{ github.run_number }}))
+          ./gradlew :app:assembleRelease --stacktrace
+      - name: Verify signature fingerprint and version
+        run: |
+          APK=$(ls platforms/android/app/build/outputs/apk/release/*.apk)
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs "$APK" | tee /tmp/certs.txt
+          grep -qi "6cc4d1ddb5ec59f5d0b56fa05884bac2f6f988097dc5de1100dcf3f96f438a3d" /tmp/certs.txt
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$APK" | head -1
+          unzip -l "$APK" | grep -q 'assets/THIRD-PARTY-NOTICES.txt'
+          unzip -l "$APK" | grep -q 'assets/dict-inputs-manifest.tsv'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kb-ime-signed-release-apk
+          path: platforms/android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 7
