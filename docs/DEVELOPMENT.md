@@ -132,19 +132,34 @@ an ephemeral runner debug key and `versionCode` was static at 1, so Android
 refused in-place updates; installing pre.6 requires one uninstall first
 (app data is wiped), after which updates install over the top.
 
-- From pre.9, distribution builds run on the public pair repo and sign with
-  the shared org distribution key, held **only** in one GitHub org
-  secret (`ORG_SIGNING_KEY`, a base64 JSON bundle of keystore, passwords
-  and alias, selected to the public pair repo; org secrets reach public
-  repos, not private, on the
-  Free plan). The pre.9 signature differs from pre.6-pre.8 (old key was
-  trapped in private repo secrets), so installing pre.9 requires one
-  uninstall first. Never commit the keystore or passwords.
-- Losing the key breaks in-place updates permanently (Android requires the
-  same signing certificate).
-- Certificate SHA-256 fingerprint:
-  `6C:C4:D1:DD:B5:EC:59:F5:D0:B5:6F:A0:58:84:BA:C2:F6:F9:88:09:7D:C5:DE:11:00:DC:F3:F9:6F:43:8A:3D`
-  (org distribution key, from pre.9)
+- From pre.9, distribution builds run on the public pair repo and sign
+  with the ONE shared org distribution key: an OpenSSH ed25519 private
+  key held **only** in the `ORG_SIGNING_KEY` GitHub org secret (selected
+  to the public pair repo; org secrets reach public repos, not private,
+  on the Free plan). Public key fingerprint
+  `SHA256:heScFNMoBZjITkNDBuromd6lIFYgQGpK9OKVvfmu5Yk`. The workflow
+  derives the public key in-job and fails closed on fingerprint
+  mismatch. Never commit the private key.
+- Android cannot sign APKs with ed25519, so the Android signing key is
+  derived deterministically from the ed25519 key in-job: HKDF-SHA256
+  over the ed25519 seed (salt `org-distribution-v1`, info
+  `org-distribution-android-signing-v1`, 48 bytes) mapped to an ECDSA
+  P-256 scalar mod (n-1)+1; self-signed X.509 cert with fixed
+  subject/serial/dates (CN=org-distribution, serial 1, 2024-2049) and
+  an RFC6979 deterministic signature, so the cert fingerprint is
+  identical on every run. Keystore password comes from a separate HKDF
+  info string (`org-distribution-android-keystore-password-v1`).
+  Changing any derivation parameter changes the Android signature and
+  breaks in-place updates. `SHA256SUMS` of each release is also signed
+  with the ed25519 key itself (`ssh-keygen -Y sign`, namespace
+  `org-distribution`).
+- The pre.9 signature differs from pre.6-pre.8 (old key was trapped in
+  private repo secrets), so installing pre.9 requires one uninstall
+  first (app data wiped); updates after that install over the top.
+- Losing/rotating the org key breaks in-place updates permanently
+  (Android requires the same signing certificate).
+- Android certificate SHA-256 fingerprint: printed in the signed-build
+  log and verified against the derived cert on every run.
 - `versionCode` in CI is `1000 + github.run_number` (monotonic).
   `versionName` defaults in `app/build.gradle.kts`; bump it per release so
   it matches the release tag (or set `KB_VERSION_NAME`).
