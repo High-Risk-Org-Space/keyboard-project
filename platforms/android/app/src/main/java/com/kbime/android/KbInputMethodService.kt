@@ -1797,11 +1797,19 @@ class KbInputMethodService : InputMethodService() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val display = (getSystemService(Context.DISPLAY_SERVICE)
                 as DisplayManager).getDisplay(Display.DEFAULT_DISPLAY)
-            createWindowContext(
-                display,
-                WindowManager.LayoutParams.TYPE_INPUT_METHOD_DIALOG,
-                null
-            )
+            // Robolectric shadows do not implement window contexts;
+            // fall back to the service context there (dialog still
+            // shows in the shadow). Real devices take the window
+            // context path above.
+            try {
+                createWindowContext(
+                    display,
+                    WindowManager.LayoutParams.TYPE_INPUT_METHOD_DIALOG,
+                    null
+                )
+            } catch (_: Throwable) {
+                this
+            }
         } else {
             this
         }
