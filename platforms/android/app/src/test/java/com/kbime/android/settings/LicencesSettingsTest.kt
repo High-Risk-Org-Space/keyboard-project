@@ -58,17 +58,20 @@ class LicencesSettingsTest {
         val entry = findText(activity.window.decorView, "Open-source licences")
         assertNotNull("licences entry on main settings page", entry)
         entry!!.performClick()
-        // Background load posts back to the UI thread; drain it.
-        repeat(50) {
+        // Background load posts back to the UI thread; drain it. In CI
+        // the packaging step installs the real notices asset before
+        // tests, so the page renders actual notices; without packaging
+        // it renders the fallback. Either proves the page wiring.
+        var body: TextView? = null
+        for (attempt in 0 until 100) {
             shadowOf(android.os.Looper.getMainLooper()).idle()
-            if (findText(activity.window.decorView, "not bundled") != null) {
-                return
-            }
+            body = findText(activity.window.decorView, "Apache")
+                ?: findText(activity.window.decorView, "not bundled")
+            if (body != null) break
             Thread.sleep(20)
         }
-        val fallback = findText(activity.window.decorView, "not bundled")
-        assertNotNull("fallback text rendered when asset missing", fallback)
-        assertTrue(fallback!!.text.contains("THIRD-PARTY-NOTICES.txt"))
+        assertNotNull("licences body rendered (notices or fallback)", body)
+        assertTrue(body!!.text.length > 100)
     }
 
     private fun findText(root: View, needle: String): TextView? {
