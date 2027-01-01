@@ -629,6 +629,14 @@ pub unsafe extern "C" fn kb_engine_select_candidate(
     map_output(out)
 }
 
+/// # Safety
+///
+/// All pointer arguments must be valid for the access the function performs and
+/// non-null unless documented otherwise. String pointers must be NUL-terminated
+/// UTF-8. Engine handles must come from `kb_engine_new` and must not have been
+/// freed; output/list pointers must come from the matching kb_* call and be
+/// freed at most once.
+#[no_mangle]
 pub unsafe extern "C" fn kb_engine_select_candidate_global(
     engine: *mut KbEngine,
     index: usize,
@@ -640,14 +648,6 @@ pub unsafe extern "C" fn kb_engine_select_candidate_global(
     map_output(out)
 }
 
-/// # Safety
-///
-/// All pointer arguments must be valid for the access the function performs and
-/// non-null unless documented otherwise. String pointers must be NUL-terminated
-/// UTF-8. Engine handles must come from `kb_engine_new` and must not have been
-/// freed; output/list pointers must come from the matching kb_* call and be
-/// freed at most once.
-#[no_mangle]
 /// # Safety
 ///
 /// All pointer arguments must be valid for the access the function performs and

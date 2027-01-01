@@ -138,6 +138,7 @@ impl DayStats {
         self.fuzzy_commits += other.fuzzy_commits;
     }
 
+    /// One TSV line: day then every counter in declaration order.
     fn serialize(&self) -> String {
         let mut fields = vec![self.day.to_string()];
         let mut push = |v: u64| fields.push(v.to_string());
@@ -330,7 +331,6 @@ impl StatsStore {
         format!("[{}]", parts.join(","))
     }
 
-    /// One TSV line: day then every counter in declaration order.
     /// Aggregated counters over the last `window_days` days ending at the
     /// current day (or the latest retained day if none was injected).
     /// Returns the summed counters plus how many retained days had data.
