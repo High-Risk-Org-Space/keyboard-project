@@ -211,9 +211,9 @@ pub struct KbEngineOutput {
     pub preedit_text: *const c_char,
     /// Cursor position within the preedit.
     pub preedit_cursor: u32,
-    /// Pointer to the current page of candidates.
+    /// Pointer to the full candidate list.
     pub candidates: *const KbCandidate,
-    /// Number of candidates on this page.
+    /// Number of candidates in `candidates`.
     pub candidate_count: usize,
     /// Index of the highlighted candidate.
     pub highlighted_index: usize,
@@ -909,8 +909,8 @@ fn owned_string_registry(
 /// # Safety
 ///
 /// `s` must come from `kb_engine_stats_snapshot_json`,
-/// `kb_engine_stats_summary_json` or `kb_scrub_redact`
-/// and be freed at most once. Safe to call with NULL.
+/// `kb_engine_stats_summary_json`, `kb_engine_user_report_json` or
+/// `kb_scrub_redact` and be freed at most once. Safe to call with NULL.
 #[no_mangle]
 pub unsafe extern "C" fn kb_string_free(s: *mut c_char) {
     if !s.is_null() {
@@ -1215,6 +1215,7 @@ mod tests {
             kb_engine_reset(ptr::null_mut());
             assert!(kb_engine_process_key(ptr::null_mut(), ptr::null()).is_null());
             assert!(kb_engine_select_candidate(ptr::null_mut(), 0).is_null());
+            assert!(kb_engine_select_candidate_global(ptr::null_mut(), 0).is_null());
             assert!(kb_engine_commit_raw(ptr::null_mut()).is_null());
             assert!(kb_engine_get_emoji(ptr::null(), ptr::null(), ptr::null()).is_null());
             assert_eq!(kb_engine_snippet_add(ptr::null_mut(), ptr::null(), ptr::null(), ptr::null()), 0);
@@ -1222,6 +1223,21 @@ mod tests {
             assert!(!kb_engine_snippet_remove(ptr::null_mut(), 1));
             kb_snippet_list_free(ptr::null_mut());
             assert!(kb_engine_stats_snapshot_json(ptr::null()).is_null());
+            assert!(kb_engine_stats_summary_json(ptr::null()).is_null());
+            assert!(kb_engine_user_report_json(
+                ptr::null(),
+                ptr::null(),
+                ptr::null(),
+                ptr::null(),
+                ptr::null(),
+                ptr::null(),
+                ptr::null(),
+                false,
+                ptr::null(),
+                ptr::null(),
+                ptr::null(),
+            )
+            .is_null());
             assert_eq!(kb_scrub_classify(ptr::null()), 0);
             assert!(kb_scrub_redact(ptr::null()).is_null());
             kb_string_free(ptr::null_mut());
@@ -1522,6 +1538,111 @@ mod tests {
             kb_engine_set_mode(ptr::null_mut(), KbInputMode::En);
             kb_engine_set_sensitive(ptr::null_mut(), true);
             kb_engine_reset(ptr::null_mut());
+        }
+    }
+
+    #[test]
+    fn ffi_select_candidate_global_selects_and_rejects_out_of_range() {
+        let mut d = kb_core::Dictionary::new();
+        for (word, score) in [
+            ("一", 10.0),
+            ("二", 9.0),
+            ("三", 8.0),
+            ("四", 7.0),
+            ("五", 6.0),
+            ("六", 5.0),
+            ("七", 4.0),
+        ] {
+            d.insert_zh(word, "yi", score);
+        }
+        d.finalize();
+        let path =
+            std::env::temp_dir().join(format!("kb-ffi-global-sel-{}.bin", std::process::id()));
+        std::fs::write(&path, d.to_bytes()).unwrap();
+        let dict_c = CString::new(path.to_str().unwrap()).unwrap();
+
+        unsafe {
+            let mut cfg = kb_engine_default_config();
+            cfg.dict_path = dict_c.as_ptr();
+            let engine = kb_engine_new(&cfg);
+            assert!(!engine.is_null());
+
+            let out1 = press(engine, 'y');
+            kb_engine_output_free(out1);
+            let out2 = press(engine, 'i');
+            assert!(!out2.is_null());
+            assert!((*out2).candidate_count >= 7);
+            let target_text = CStr::from_ptr((*(*out2).candidates.add(6)).text)
+                .to_str()
+                .unwrap()
+                .to_string();
+            let total = (*out2).candidate_count;
+            kb_engine_output_free(out2);
+
+            let oob = kb_engine_select_candidate_global(engine, total + 10);
+            assert!(!oob.is_null());
+            assert!(!(*oob).consumed);
+            assert!((*oob).commit_text.is_null());
+            kb_engine_output_free(oob);
+
+            let picked = kb_engine_select_candidate_global(engine, 6);
+            assert!(!picked.is_null());
+            assert!((*picked).consumed);
+            assert_eq!(
+                CStr::from_ptr((*picked).commit_text).to_str().unwrap(),
+                target_text
+            );
+            kb_engine_output_free(picked);
+
+            kb_engine_free(engine);
+        }
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn ffi_user_report_json_and_stats_summary_roundtrip() {
+        unsafe {
+            let engine = kb_engine_new(ptr::null());
+            assert!(!engine.is_null());
+            kb_engine_set_current_day(engine, 20_300);
+
+            let summary = kb_engine_stats_summary_json(engine);
+            assert!(!summary.is_null());
+            let summary_s = CStr::from_ptr(summary).to_str().unwrap();
+            assert!(summary_s.contains("\"generatedDay\":20300"), "{summary_s}");
+            kb_string_free(summary);
+
+            let app = CString::new("kb-ime-test").unwrap();
+            let ver = CString::new("0.1.0").unwrap();
+            let host = CString::new("linux").unwrap();
+            let ts = CString::new("2027-01-02T00:00:00Z").unwrap();
+            let plat = CString::new("linux-x64").unwrap();
+            let secret = "my-secret-client-key-xyz";
+            let note = CString::new(format!("issue note with {secret}")).unwrap();
+            let key = CString::new(secret).unwrap();
+
+            let report = kb_engine_user_report_json(
+                engine,
+                app.as_ptr(),
+                ver.as_ptr(),
+                host.as_ptr(),
+                ts.as_ptr(),
+                plat.as_ptr(),
+                note.as_ptr(),
+                true,
+                key.as_ptr(),
+                ptr::null(),
+                ptr::null(),
+            );
+            assert!(!report.is_null());
+            let report_s = CStr::from_ptr(report).to_str().unwrap();
+            assert!(report_s.contains("\"schema_version\":1"), "{report_s}");
+            assert!(report_s.contains("stats_today"), "{report_s}");
+            assert!(!report_s.contains(secret), "secret leaked: {report_s}");
+            assert!(report_s.contains("[REDACTED]"), "{report_s}");
+            kb_string_free(report);
+
+            kb_engine_free(engine);
         }
     }
 }
