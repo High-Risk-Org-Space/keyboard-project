@@ -80,6 +80,7 @@ Line-mode commands (type them at the `kb>` prompt):
 | `:snippet rm <id>` | Remove a snippet. |
 | `:snippets` | List explicit snippets. Clipboard content is never recorded. |
 | `:stats` | Show local daily aggregate counters as JSON. |
+| `:stats-summary` | Show aggregated today/7d/30d/retained counters as JSON. |
 | `:scrub <text>` | Classify/redact sensitive content. |
 | `:sens` | Toggle sensitive-field mode (clears composition/context; disables learning, snippet surfacing, and stats). |
 | `:next` / `:prev` | Page through candidates. |

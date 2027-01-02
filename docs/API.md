@@ -10,7 +10,7 @@ All interfaces process typed text on-device only. None of them performs network 
 
 ## 1. `kb-core` (Rust)
 
-Crate `kb_core`; no dependencies. Re-exported at the crate root: `Engine`, `Dictionary`, `WordEntry`, `EngineConfig`, `FuzzyConfig`, `InputMode`, `KeyCode`, `KeyEvent`, `Modifiers`, `Candidate`, `CandidateSource`, `EngineOutput`, `EmojiCategory`, `EmojiEntry`, `Snippet`, `SnippetStore`, `DayStats`, `StatsStore`, `Reranker`, `PinyinScheme`, `CoreError`. Public modules: `decoder`, `dict`, `emoji`, `engine`, `learning`, `pinyin`, `punctuation`, `scrub`, `secure_store`, `shuangpin`, `snippets`, `stats`, `types`. **Clipboard content is never recorded** (no clipboard history anywhere in the core); the only stored phrases are explicit snippets, and diagnostics go through the incident inbox, not keyboard storage.
+Crate `kb_core`; no dependencies. Re-exported at the crate root: `Engine`, `Dictionary`, `WordEntry`, `EngineConfig`, `DecoderTuning`, `FuzzyConfig`, `InputMode`, `KeyCode`, `KeyEvent`, `Modifiers`, `Candidate`, `CandidateSource`, `EngineOutput`, `EmojiCategory`, `EmojiEntry`, `Snippet`, `SnippetStore`, `DayStats`, `StatsStore`, `UserReport`, `build_user_report_json`, `Reranker`, `PinyinScheme`, `CoreError`. Public modules: `decoder`, `dict`, `emoji`, `engine`, `learning`, `pinyin`, `punctuation`, `report`, `scrub`, `secure_store`, `shuangpin`, `snippets`, `stats`, `types`. **Clipboard content is never recorded** (no clipboard history anywhere in the core); the only stored phrases are explicit snippets, and diagnostics go through the incident inbox, not keyboard storage.
 
 ### 1.1 Creating an engine
 
@@ -81,8 +81,8 @@ Behavior (from `engine.rs`):
 | `preedit` | Display string with syllable separators (e.g. `zhong'guo`) |
 | `raw_input` | Exact letters typed so far |
 | `cursor_pos` | `preedit.len()` (UTF-8 bytes) |
-| `candidates` | Candidates on the **current page only** |
-| `total_candidates` / `page` / `highlighted_index` | Paging state (`highlighted_index` is page-relative) |
+| `candidates` | Full ranked candidate list (hosts scroll / dropdown) |
+| `total_candidates` / `page` / `highlighted_index` | Paging state (`highlighted_index` is global: `page * page_size + index_in_page`) |
 | `mode` | Current `InputMode` |
 
 `Candidate { text, reading, annotation: Option<String>, score: f64, source }`. `CandidateSource` is `Dictionary`, `UserHistory`, `EnglishInline`, `RawAscii`, `Emoji`, `Snippet`. Annotations used by the decoder: `"EN"`, `"ASCII"`, `"typo"`, `"emoji"`, `"learned"`; snippet candidates carry their label as the annotation. The raw typed string is appended as the last candidate (score `-100`, `RawAscii`) if not already present, before the `max_candidates` cap is applied.
@@ -180,19 +180,26 @@ The engine is addressed by a `Long` handle (a leaked `Box<Engine>` pointer). `0`
 
 | Kotlin method | Returns |
 |---|---|
-| `nativeCreate(dictPath: String?, userDbPath: String?, maxCandidates: Int, enableRerank: Boolean, enableLearning: Boolean)` | handle (`enableRerank = true` installs the heuristic reranker) |
+| `nativeCreate(dictPath: String?, userDbPath: String?, snippetPath: String?, statsPath: String?, maxCandidates: Int, enableRerank: Boolean, enableLearning: Boolean)` | handle (`enableRerank = true` installs the heuristic reranker) |
 | `nativeDestroy(handle)` | |
 | `nativeGetMode(handle)`, `nativeSetMode(handle, mode)`, `nativeToggleMode(handle)` | `0` = ZH, `1` = EN |
 | `nativeSetSensitive(handle, Boolean)`, `nativeReset(handle)`, `nativeSaveUserData(handle): Boolean` | |
 | `nativeSetPinyinScheme(handle, Int)` | 0 = Quanpin, 1 = Microsoft, 2 = Xiaohe, 3 = Natural Code Double Pinyin; unknown ids ignored; cancels the composition |
 | `nativeSetFuzzy(handle, zhZ, chC, shS, nL, fH, inIng, enEng, anAng, rL, ianIang, uanUang)` | takes effect immediately |
+| `nativeSetPageSize(handle, pageSize)` | candidates per page (engine clamps to `3..=9`; non-positive ignored) |
+| `nativeSetStatsEnabled(handle, enable)` | toggle local daily aggregate counters on/off |
 | `nativeProcessKey(handle, keyCode, codepoint, modifiers, isPress): String` | engine output JSON |
 | `nativeSelectCandidate(handle, index): String` | engine output JSON (`index` page-relative) |
+| `nativeSelectCandidateGlobal(handle, index): String` | engine output JSON (`index` global across the full candidate list) |
 | `nativeCommitRaw(handle): String` | engine output JSON |
 | `nativeGetEmoji(handle, query?, category?): String` | JSON array |
+| `nativeEnSuggestions(handle, prefix, limit): String` | JSON array of English completions (`[]` in sensitive fields) |
+| `nativePredictNext(handle, context, limit): String` | JSON array of next-word predictions (`[]` in sensitive fields) |
 | `nativeSnippetAdd(handle, trigger, label, text): Long` | snippet id, 0 on refusal |
 | `nativeSnippetList(handle): String`, `nativeSnippetRemove(handle, id): Boolean` | JSON `[{id,trigger,label,text,pinned}]` |
 | `nativeSetCurrentDay(handle, day)`, `nativeStatsSnapshot(handle): String`, `nativeStatsSummary(handle): String` | local daily aggregates JSON (per-day / aggregated windows) |
+| `nativeUserReport(handle, app, appVersion, hostLabel, timestamp, platform, note, includeStats, clientKey, endpoint, route): String` | incident-inbox bundle JSON (`trigger: "user:button"`); redacts `clientKey`/`endpoint`/`route` verbatim |
+| `nativeAutoReport(handle, app, appVersion, hostLabel, timestamp, platform, stateType, tapSequence, stackJoined, clientKey, endpoint, route): String` | incident-inbox bundle JSON (`trigger: "auto:exception"`); tap types and normalized frames only |
 
 Key codes and modifier bits are the same as the C header. Output JSON is built by hand in `kb-jni` (`output_to_json`, `emoji_to_json`, `snippets_to_json`); read those functions for the authoritative field list. Top-level keys of the engine output: `consumed`, `commitText`, `preeditText`, `preeditCursor`, `mode`, `highlightedIndex`, `candidates`. On a bad handle the bridge returns an inert JSON with `consumed:false`. The Kotlin parser is `model/EngineModels.kt`, covered by `EngineJsonParserTest`.
 

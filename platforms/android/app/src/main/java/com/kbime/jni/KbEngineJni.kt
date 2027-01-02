@@ -98,7 +98,6 @@ object KbEngineJni {
         category: String?
     ): String
 
-    /** Save an explicit user snippet; returns its id, or 0 on failure. */
     /** JSON array of English completions for [prefix], most frequent first. */
     external fun nativeEnSuggestions(handle: Long, prefix: String, limit: Int): String
 
@@ -109,6 +108,7 @@ object KbEngineJni {
      */
     external fun nativePredictNext(handle: Long, context: String, limit: Int): String
 
+    /** Save an explicit user snippet; returns its id, or 0 on failure. */
     external fun nativeSnippetAdd(
         handle: Long,
         trigger: String?,
