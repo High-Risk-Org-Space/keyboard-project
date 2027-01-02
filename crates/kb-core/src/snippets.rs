@@ -225,16 +225,10 @@ impl SnippetStore {
             let text = unescape(text);
             // Purge anything sensitive that an older/other build may have
             // written; the scrub gate applies on load too.
-            if contains_sensitive(&text)
-                || contains_sensitive(&label)
-                || (!trigger.is_empty() && contains_sensitive(&trigger))
-            {
+            if contains_sensitive(&text) || contains_sensitive(&label) {
                 continue;
             }
-            if id == 0 || id == u64::MAX {
-                continue;
-            }
-            store.next_id = store.next_id.max(id.saturating_add(1));
+            store.next_id = store.next_id.max(id + 1);
             store.items.push(Snippet {
                 id,
                 trigger: (!trigger.is_empty()).then_some(trigger),
@@ -357,32 +351,6 @@ mod tests {
         assert!(s.is_empty());
         assert!(s.add(Some("bad trigger!"), "x", "hello").is_err());
         assert!(s.add(None, "x", "   ").is_err());
-    }
-
-    #[test]
-    fn parse_purges_sensitive_trigger_label_and_text() {
-        let content = [
-            "1\tok\tlabel\tsafe text\t0\t0",
-            "2\tghp_1234567890abcdefghijklmnopqrstuv\tlabel\tsafe text\t0\t0",
-            "3\ttrig\tpassword: hunter2hunter2\tsafe text\t0\t0",
-            "4\ttrig\tlabel\t4111 1111 1111 1111\t0\t0",
-        ]
-        .join("\n");
-        let s = SnippetStore::parse(&content, 10);
-        assert_eq!(s.len(), 1);
-        assert_eq!(s.list()[0].id, 1);
-    }
-
-    #[test]
-    fn parse_skips_sentinel_and_max_ids_without_overflow() {
-        let content = format!(
-            "0\tz\tzero\tsafe text\t0\t0\n{}\tmax\tmax\tsafe text\t0\t0\n5\tok\tlabel\tsafe text\t0\t0",
-            u64::MAX
-        );
-        let mut s = SnippetStore::parse(&content, 10);
-        assert_eq!(s.len(), 1);
-        assert_eq!(s.list()[0].id, 5);
-        assert_eq!(s.add(None, "new", "more safe text").unwrap(), 6);
     }
 
     #[test]

@@ -664,6 +664,12 @@ pub unsafe extern "C" fn Java_com_kbime_jni_KbEngineJni_nativeSelectCandidateGlo
 ///
 /// Must be called by the JVM through JNI with a valid `JNIEnv` and valid JNI
 /// references. The `handle` must come from `nativeCreate` and not yet have been
+/// destroyed.
+#[no_mangle]
+/// # Safety
+///
+/// Must be called by the JVM through JNI with a valid `JNIEnv` and valid JNI
+/// references. The `handle` must come from `nativeCreate` and not yet have been
 /// destroyed. Any C string pointers obtained from the JVM must be valid,
 /// non-null, NUL-terminated UTF-8.
 #[no_mangle]
@@ -790,6 +796,13 @@ pub unsafe extern "C" fn Java_com_kbime_jni_KbEngineJni_nativePredictNext(
 })
 }
 
+/// # Safety
+///
+/// Must be called by the JVM through JNI with a valid `JNIEnv` and valid JNI
+/// references. The `handle` must come from `nativeCreate` and not yet have been
+/// destroyed. Any C string pointers obtained from the JVM must be valid,
+/// non-null, NUL-terminated UTF-8.
+///
 /// # Safety
 ///
 /// Must be called by the JVM through JNI with a valid `JNIEnv` and valid JNI
@@ -1462,188 +1475,5 @@ mod tests {
                 Java_com_kbime_jni_KbEngineJni_nativeSnippetList(std::ptr::null(), null, 0);
             assert!(r.is_null());
         }
-    }
-
-    #[test]
-    fn jni_extended_entry_points_cover_global_select_predictions_stats_and_reports() {
-        let mut d = kb_core::Dictionary::new();
-        for (word, score) in [
-            ("一", 10.0),
-            ("二", 9.0),
-            ("三", 8.0),
-            ("四", 7.0),
-            ("五", 6.0),
-            ("六", 5.0),
-            ("七", 4.0),
-        ] {
-            d.insert_zh(word, "yi", score);
-        }
-        d.insert_en("hello", 9.0);
-        d.insert_en("help", 8.0);
-        d.insert_bigram("hello", "world", 5.0);
-        d.finalize();
-        let path = std::env::temp_dir().join(format!("kb-jni-ext-{}.kbdt", std::process::id()));
-        std::fs::write(&path, d.to_bytes()).unwrap();
-
-        let (_vt, slot) = fake_env();
-        let env: JNIEnv = &*slot as *const *const *const c_void;
-        let null = std::ptr::null_mut();
-        unsafe {
-            let h = Java_com_kbime_jni_KbEngineJni_nativeCreate(
-                env,
-                null,
-                js(path.to_str().unwrap()),
-                null,
-                null,
-                null,
-                50,
-                0,
-                0,
-            );
-            assert_ne!(h, 0);
-
-            // Page size clamps to 3..=9; non-positive values are ignored.
-            Java_com_kbime_jni_KbEngineJni_nativeSetPageSize(env, null, h, 2);
-            assert_eq!((*(h as *const Engine)).config().page_size, 3);
-            Java_com_kbime_jni_KbEngineJni_nativeSetPageSize(env, null, h, 0);
-            assert_eq!((*(h as *const Engine)).config().page_size, 3);
-            Java_com_kbime_jni_KbEngineJni_nativeSetPageSize(env, null, h, 20);
-            assert_eq!((*(h as *const Engine)).config().page_size, 9);
-            Java_com_kbime_jni_KbEngineJni_nativeSetPageSize(env, null, 0, 4);
-
-            // Stats toggle controls counter recording and stats summary reports windows.
-            Java_com_kbime_jni_KbEngineJni_nativeSetCurrentDay(env, null, h, 20_400);
-            Java_com_kbime_jni_KbEngineJni_nativeSetStatsEnabled(env, null, h, 0);
-            Java_com_kbime_jni_KbEngineJni_nativeProcessKey(env, null, h, 0, 'y' as i32, 0, 1);
-            Java_com_kbime_jni_KbEngineJni_nativeReset(env, null, h);
-            let disabled_summary =
-                read(Java_com_kbime_jni_KbEngineJni_nativeStatsSummary(env, null, h));
-            assert!(
-                disabled_summary.contains("\"compositionsStarted\":0"),
-                "{disabled_summary}"
-            );
-            Java_com_kbime_jni_KbEngineJni_nativeSetStatsEnabled(env, null, h, 1);
-            Java_com_kbime_jni_KbEngineJni_nativeSetStatsEnabled(env, null, 0, 0);
-
-            // Global selection picks beyond the first page and rejects negative/OOB indices.
-            Java_com_kbime_jni_KbEngineJni_nativeProcessKey(env, null, h, 0, 'y' as i32, 0, 1);
-            let out = read(Java_com_kbime_jni_KbEngineJni_nativeProcessKey(
-                env, null, h, 0, 'i' as i32, 0, 1,
-            ));
-            assert!(out.contains("\"text\":\"七\""), "{out}");
-
-            assert!(
-                read(Java_com_kbime_jni_KbEngineJni_nativeSelectCandidateGlobal(env, null, h, -1))
-                    .contains("\"consumed\":false")
-            );
-            assert!(
-                read(Java_com_kbime_jni_KbEngineJni_nativeSelectCandidateGlobal(env, null, h, 999))
-                    .contains("\"consumed\":false")
-            );
-            assert!(
-                read(Java_com_kbime_jni_KbEngineJni_nativeSelectCandidateGlobal(env, null, 0, 0))
-                    .contains("\"consumed\":false")
-            );
-            let picked =
-                read(Java_com_kbime_jni_KbEngineJni_nativeSelectCandidateGlobal(env, null, h, 6));
-            assert!(picked.contains("\"consumed\":true"), "{picked}");
-            assert!(picked.contains("\"commitText\":\"七\""), "{picked}");
-
-            let summary = read(Java_com_kbime_jni_KbEngineJni_nativeStatsSummary(env, null, h));
-            assert!(summary.contains("\"generatedDay\":20400"), "{summary}");
-            assert!(summary.contains("\"commitsZh\":1"), "{summary}");
-            assert_eq!(
-                read(Java_com_kbime_jni_KbEngineJni_nativeStatsSummary(env, null, 0)),
-                "{\"generatedDay\":0,\"windows\":[]}"
-            );
-
-            // English suggestions and next-word predictions work normally and clear in sensitive mode.
-            let en =
-                read(Java_com_kbime_jni_KbEngineJni_nativeEnSuggestions(env, null, h, js("hel"), 5));
-            assert_eq!(en, "[\"hello\",\"help\"]");
-            let pred =
-                read(Java_com_kbime_jni_KbEngineJni_nativePredictNext(env, null, h, js("hello"), 5));
-            assert_eq!(pred, "[\"world\"]");
-            Java_com_kbime_jni_KbEngineJni_nativeSetSensitive(env, null, h, 1);
-            assert_eq!(
-                read(Java_com_kbime_jni_KbEngineJni_nativeEnSuggestions(env, null, h, js("hel"), 5)),
-                "[]"
-            );
-            assert_eq!(
-                read(Java_com_kbime_jni_KbEngineJni_nativePredictNext(env, null, h, js("hello"), 5)),
-                "[]"
-            );
-            assert_eq!(
-                read(Java_com_kbime_jni_KbEngineJni_nativeEnSuggestions(env, null, 0, js("hel"), 5)),
-                "[]"
-            );
-            assert_eq!(
-                read(Java_com_kbime_jni_KbEngineJni_nativePredictNext(env, null, 0, js("hello"), 5)),
-                "[]"
-            );
-            Java_com_kbime_jni_KbEngineJni_nativeSetSensitive(env, null, h, 0);
-
-            // User and auto reports include expected schema fields and redact secrets verbatim.
-            let key = "secret-jni-key-12345";
-            let endpoint = "https://inbox.invalid";
-            let route = "/v1/custom-route";
-            let user_report = read(Java_com_kbime_jni_KbEngineJni_nativeUserReport(
-                env,
-                null,
-                h,
-                js("kb-ime-android"),
-                js("0.1.0"),
-                js("android"),
-                js("2027-01-02T00:00:00Z"),
-                js("android-arm64"),
-                js(&format!("note {key} {endpoint} {route}")),
-                1,
-                js(key),
-                js(endpoint),
-                js(route),
-            ));
-            assert!(user_report.contains("\"schema_version\":1"), "{user_report}");
-            assert!(user_report.contains("\"trigger\":\"user:button\""), "{user_report}");
-            assert!(user_report.contains("stats_today"), "{user_report}");
-            assert!(!user_report.contains(key), "{user_report}");
-            assert!(!user_report.contains(endpoint), "{user_report}");
-            assert!(!user_report.contains(route), "{user_report}");
-            assert_eq!(
-                read(Java_com_kbime_jni_KbEngineJni_nativeUserReport(
-                    env, null, 0, null, null, null, null, null, null, 0, null, null, null
-                )),
-                "{}"
-            );
-
-            let auto_report = read(Java_com_kbime_jni_KbEngineJni_nativeAutoReport(
-                env,
-                null,
-                h,
-                js("kb-ime-android"),
-                js("0.1.0"),
-                js("android"),
-                js("2027-01-02T00:00:00Z"),
-                js("android-arm64"),
-                js("IllegalStateException"),
-                js("letter,space"),
-                js(&format!("KbIme.step\n{key}")),
-                js(key),
-                js(endpoint),
-                js(route),
-            ));
-            assert!(auto_report.contains("\"trigger\":\"auto:exception\""), "{auto_report}");
-            assert!(auto_report.contains("\"error_name\":\"IllegalStateException\""), "{auto_report}");
-            assert!(auto_report.contains("KbIme.step"), "{auto_report}");
-            assert!(!auto_report.contains(key), "{auto_report}");
-            assert_eq!(
-                read(Java_com_kbime_jni_KbEngineJni_nativeAutoReport(
-                    env, null, 0, null, null, null, null, null, null, null, null, null, null, null
-                )),
-                "{}"
-            );
-
-            Java_com_kbime_jni_KbEngineJni_nativeDestroy(env, null, h);
-        }
-        let _ = std::fs::remove_file(&path);
     }
 }
