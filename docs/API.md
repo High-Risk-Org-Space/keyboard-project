@@ -132,7 +132,7 @@ Lookups: `lookup_exact(pinyin)`, `lookup_jianpin(initials)` (up to 32 entries pe
 Rules:
 
 - `KbEngine*` is opaque and **not thread-safe**; serialize calls per instance.
-- Every `KbEngineOutput*` from `kb_engine_process_key`, `kb_engine_select_candidate`, `kb_engine_commit_raw` must be released with `kb_engine_output_free`. Strings and the candidate array inside it are owned by the output and are valid until it is freed. The same applies to `KbEmojiList` (`kb_emoji_list_free`) and `KbSnippetList` (`kb_snippet_list_free`); strings from `kb_engine_stats_snapshot_json` / `kb_engine_stats_summary_json` / `kb_scrub_redact` are freed with `kb_string_free`.
+- Every `KbEngineOutput*` from `kb_engine_process_key`, `kb_engine_select_candidate`, `kb_engine_select_candidate_global`, `kb_engine_commit_raw` must be released with `kb_engine_output_free`. Strings and the candidate array inside it are owned by the output and are valid until it is freed. The same applies to `KbEmojiList` (`kb_emoji_list_free`) and `KbSnippetList` (`kb_snippet_list_free`); strings from `kb_engine_stats_snapshot_json` / `kb_engine_stats_summary_json` / `kb_engine_user_report_json` / `kb_scrub_redact` are freed with `kb_string_free`.
 - Functions returning pointers return `NULL` on a `NULL` engine/event (or an unmappable key). All `free` functions accept `NULL`.
 - All text is UTF-8, NUL-terminated.
 
@@ -148,18 +148,20 @@ Functions:
 | `kb_engine_reset` | Drops the composition without committing |
 | `kb_engine_process_key(engine, const KbKeyEvent*)` | See key mapping below |
 | `kb_engine_select_candidate(engine, index)` | `index` is **0-based within the current page** |
+| `kb_engine_select_candidate_global(engine, index)` | `index` is **0-based across the full candidate list** |
 | `kb_engine_commit_raw` | Commit typed ASCII |
 | `kb_engine_get_emoji(engine, query, category)` | `query`/`category` may be `NULL`; category strings (case-insensitive): `emoji`, `symbol`, `kaomoji`; unknown means all |
 | `kb_engine_snippet_add(engine, trigger, label, text)` | Returns snippet id, 0 on refusal (incl. scrub-flagged); `trigger` may be `NULL` |
 | `kb_engine_snippet_list(limit)` / `kb_engine_snippet_remove(id)` | `limit = 0` lists all |
 | `kb_engine_set_current_day(engine, day)` / `kb_engine_stats_snapshot_json` / `kb_engine_stats_summary_json` | Local daily aggregates JSON (per-day / aggregated windows); free with `kb_string_free` |
+| `kb_engine_user_report_json(...)` | Incident-inbox bundle JSON for a user-initiated report; verbatim-redacts `client_key`/`endpoint`/`route`; free with `kb_string_free` |
 | `kb_scrub_classify(text)` / `kb_scrub_redact(text)` | Sensitive-kind bitmask (0 = clean) / redacted copy (`kb_string_free`) |
 | `kb_engine_save_user_data` | `false` on error or `NULL` engine |
 | `kb_engine_version` | Static string, equals the crate version (`0.1.0`) |
 
 Key mapping (`KbKeyEvent { key_code, codepoint, modifiers, is_press }`): a `key_code` listed in `KbKeyCode` (`KB_KEY_BACKSPACE` 0x08, `TAB` 0x09, `ENTER` 0x0D, `SHIFT` 0x10, `ESCAPE` 0x1B, `SPACE` 0x20, `PAGE_UP` 0x21, `PAGE_DOWN` 0x22, `LEFT` 0x25, `UP` 0x26, `RIGHT` 0x27, `DOWN` 0x28, `DELETE` 0x2E) maps to the named key. Anything else is a printable key: `codepoint` if non-zero, otherwise `key_code` is used as the scalar. ASCII digits without Ctrl/Alt/Meta become `Digit(n)`. Modifiers are a bitmask (`KB_MOD_SHIFT` 1, `CTRL` 2, `ALT` 4, `META` 8). Send Shift as separate key-down and key-up events (`is_press`) to get the tap-to-toggle behavior.
 
-Output (`KbEngineOutput`): `consumed`, `commit_text` (`NULL` if none), `preedit_text`, `preedit_cursor`, `candidates` + `candidate_count` (current page; `NULL` when empty), `highlighted_index`, `mode`. `KbCandidate` carries `text`, `reading`, `comment` (`NULL` if none), `score`, `kind` (`KB_CAND_ZH` 0 for dictionary and learned words, `KB_CAND_EN` 1, `KB_CAND_EMOJI` 2, `KB_CAND_RAW` 4, `KB_CAND_SNIPPET` 5). `KB_CAND_PUNCT` (3) is defined but never produced by the current engine.
+Output (`KbEngineOutput`): `consumed`, `commit_text` (`NULL` if none), `preedit_text`, `preedit_cursor`, `candidates` + `candidate_count` (full candidate list; `NULL` when empty), `highlighted_index`, `mode`. `KbCandidate` carries `text`, `reading`, `comment` (`NULL` if none), `score`, `kind` (`KB_CAND_ZH` 0 for dictionary and learned words, `KB_CAND_EN` 1, `KB_CAND_EMOJI` 2, `KB_CAND_RAW` 4, `KB_CAND_SNIPPET` 5). `KB_CAND_PUNCT` (3) is defined but never produced by the current engine.
 
 Differences between the header, the engine, and what the FFI exposes today:
 

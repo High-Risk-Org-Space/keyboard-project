@@ -251,7 +251,7 @@ KB_API uint32_t kb_scrub_classify(const char* text);
 /** Redacted copy of text. Free with kb_string_free(). */
 KB_API char* kb_scrub_redact(const char* text);
 
-/** Frees a string from kb_engine_stats_snapshot_json / kb_engine_stats_summary_json / kb_scrub_redact. Safe with NULL. */
+/** Frees a string from kb_engine_stats_snapshot_json / kb_engine_stats_summary_json / kb_engine_user_report_json / kb_scrub_redact. Safe with NULL. */
 KB_API void kb_string_free(char* s);
 
 /** Flushes user-learning data to disk (if user_db_path was configured). */
